@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🍴 Food Delivery App – Factory Pattern Demo</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+      padding: 20px;
+      color: #1e293b;
+    }
+    h1 {
+      text-align: center;
+      color: #0d9488; /* teal accent */
+      margin-bottom: 20px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+      transition: transform .2s;
+    }
+    .card:hover { transform: translateY(-4px); }
+    h3 { margin-top: 0; color: #0f172a; }
+    label { font-size: 14px; display: block; margin-top: 10px; }
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+    }
+    button {
+      background: #0d9488; /* teal */
+      color: white;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+    button:hover { background: #0f766e; }
+    .list div {
+      margin-top: 6px;
+      padding: 6px;
+      background: #f9fafb;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .badge {
+      background: #ccfbf1;
+      color: #0f766e;
+      padding: 3px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      margin-left: 6px;
+    }
+    .log {
+      margin-top: 20px;
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 14px;
+      border-radius: 10px;
+      height: 220px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🍴 Food Delivery – Factory Demo</h1>
+  <div class="container">
+    <div class="grid">
+      <!-- Customer -->
+      <div class="card">
+        <h3>👤 Create Customer</h3>
+        <label>Name<input id="custName" placeholder="Alice"></label>
+        <label>Wallet (₹)<input id="custWallet" type="number" value="500"></label>
+        <button onclick="createCustomer()">Add Customer</button>
+        <div class="list" id="customers"></div>
+      </div>
+
+      <!-- Partner -->
+      <div class="card">
+        <h3>🚴 Delivery Partner</h3>
+        <label>Name<input id="dpName" placeholder="Bob"></label>
+        <label>Vehicle<select id="dpVehicle"><option>Bike</option><option>Scooter</option><option>Car</option></select></label>
+        <button onclick="createDP()">Add Partner</button>
+        <div class="list" id="partners"></div>
+      </div>
+
+      <!-- Restaurant -->
+      <div class="card">
+        <h3>🏨 Create Restaurant</h3>
+        <label>Name<input id="restName" placeholder="QuickBites"></label>
+        <label>Menu Item<input id="menuItem" placeholder="Burger"></label>
+        <label>Price (₹)<input id="menuPrice" type="number" value="120"></label>
+        <button onclick="createRestaurant()">Add Restaurant</button>
+        <div class="list" id="restaurants"></div>
+      </div>
+    </div>
+
+    <!-- Order area -->
+    <div class="card" style="margin-top:20px">
+      <h3>🛒 Place Order</h3>
+      <label>Customer
+        <select id="orderCust">
+          <option value="">-- Select Customer --</option>
+        </select>
+      </label>
+      
+      <label>Restaurant
+        <select id="orderRest">
+          <option value="">-- Select Restaurant --</option>
+        </select>
+      </label>
+      
+      <button onclick="placeOrder()">Place Order</button>
+    </div>
+
+    <!-- Log -->
+    <div class="log" id="log"></div>
+  </div>
+
+  <script>
+    // ---------- Entities ----------
+    class Customer { constructor(id, name, wallet){ this.id=id; this.name=name; this.wallet=wallet; } }
+    class DeliveryPartner { constructor(id, name, vehicle){ this.id=id; this.name=name; this.vehicle=vehicle; this.available=true; } }
+    class Restaurant { constructor(id, name, item, price){ this.id=id; this.name=name; this.menu=[{item,price}]; } }
+
+    // ---------- Factory ----------
+    class Factory {
+      static create(type, props){
+        if(type==="customer") return new Customer(...props);
+        if(type==="partner") return new DeliveryPartner(...props);
+        if(type==="restaurant") return new Restaurant(...props);
+      }
+    }
+
+    const store = { customers:[], partners:[], restaurants:[] };
+    const log = msg => { document.getElementById("log").innerHTML += msg+"<br>"; };
+
+    // ---------- Create functions ----------
+    function createCustomer(){
+      const name=document.getElementById("custName").value;
+      const wallet=+document.getElementById("custWallet").value;
+      if(!name) { alert("Enter customer name"); return; }
+      const id="C"+(store.customers.length+1);
+      const c=Factory.create("customer",[id,name,wallet]);
+      store.customers.push(c);
+      document.getElementById("customers").innerHTML += `<div>👤 ${c.name} <span class="badge">₹${c.wallet}</span></div>`;
+      document.getElementById("orderCust").innerHTML += `<option value="${c.id}">${c.name}</option>`;
+      log(`✅ Customer ${c.name} created`);
+    }
+
+    function createDP(){
+      const name=document.getElementById("dpName").value;
+      const veh=document.getElementById("dpVehicle").value;
+      if(!name) { alert("Enter partner name"); return; }
+      const id="D"+(store.partners.length+1);
+      const d=Factory.create("partner",[id,name,veh]);
+      store.partners.push(d);
+      document.getElementById("partners").innerHTML += `<div>🚴 ${d.name} <span class="badge">${d.vehicle}</span></div>`;
+      log(`✅ Delivery Partner ${d.name} created`);
+    }
+
+    function createRestaurant(name, item, price, auto=false){
+      const id="R"+(store.restaurants.length+1);
+      const r=Factory.create("restaurant",[id,name,item,price]);
+      store.restaurants.push(r);
+      document.getElementById("restaurants").innerHTML += `<div>🏨 ${r.name} <span class="badge">${r.menu[0].item} ₹${r.menu[0].price}</span></div>`;
+      document.getElementById("orderRest").innerHTML += `<option value="${r.id}">${r.name}</option>`;
+      if(!auto) log(`✅ Restaurant ${r.name} created`);
+    }
+
+    // ---------- Order ----------
+    function placeOrder(){
+      const custId=document.getElementById("orderCust").value;
+      const restId=document.getElementById("orderRest").value;
+      if(!custId || !restId) { log("⚠️ Select customer and restaurant"); return; }
+
+      const c=store.customers.find(x=>x.id===custId);
+      const r=store.restaurants.find(x=>x.id===restId);
+      const d=store.partners.find(p=>p.available);
+
+      if(!d){ log("❌ No available partner"); return; }
+      const cost=r.menu[0].price;
+      if(c.wallet<cost){ log("💸 Not enough balance"); return; }
+
+      c.wallet-=cost; d.available=false;
+      log(`🛒 ${c.name} ordered ${r.menu[0].item} from ${r.name} (₹${cost})`);
+
+      setTimeout(()=>{ 
+        log(`👨‍🍳 ${r.name} prepared the order`);
+        setTimeout(()=>{
+          d.available=true;
+          log(`✅ Delivered by ${d.name} to ${c.name}`);
+        },1500);
+      },1000);
+    }
+
+    // ---------- Preload some restaurants ----------
+    window.onload = () => {
+      createRestaurant("Domino's Pizza","Cheese Burst Pizza",299,true);
+      createRestaurant("KFC","Zinger Burger",199,true);
+      createRestaurant("Subway","Veggie Delight",149,true);
+      log("🍽 Preloaded restaurants added: Domino's, KFC, Subway");
+    }
+  </script>
+</body>
+</html>
